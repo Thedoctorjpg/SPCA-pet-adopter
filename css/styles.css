@@ -1264,6 +1264,89 @@ body {
   justify-content: center;
 }
 
+/* Places (shelters & blind schools) */
+.place-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.place-item {
+  width: 100%;
+  text-align: left;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.place-item:hover,
+.place-item.active { box-shadow: var(--shadow); }
+
+.shelter-item:hover,
+.shelter-item.active { border-color: var(--spca-teal); }
+
+.blind-item:hover,
+.blind-item.active { border-color: #9b8ec4; }
+
+.place-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.place-org-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+}
+
+.shelter-badge {
+  color: var(--spca-green-dark);
+  background: rgba(82, 183, 136, 0.2);
+}
+
+.blind-badge {
+  color: #5c4d9a;
+  background: rgba(155, 142, 196, 0.25);
+}
+
+.place-item h3 {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  color: var(--spca-green-dark);
+}
+
+.place-suburb {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-top: 0.15rem;
+}
+
+.place-services {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+
+.place-services span {
+  font-size: 0.72rem;
+  background: var(--bg-elevated);
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  color: var(--text-muted);
+}
+
+.shelter-marker-active { filter: drop-shadow(0 0 8px var(--spca-teal)); }
+.blind-marker-active { filter: drop-shadow(0 0 8px #9b8ec4); }
+
 /* Responsive */
 @media (max-width: 600px) {
   .modal-facts { grid-template-columns: repeat(2, 1fr); }

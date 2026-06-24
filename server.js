@@ -368,6 +368,155 @@ async function handleDogParks(url, res) {
   res.end(JSON.stringify(payload));
 }
 
+const SHELTER_DATA = JSON.parse(
+  fs.readFileSync(path.join(ROOT, 'data', 'shelters.json'), 'utf8')
+);
+const BLIND_SCHOOL_DATA = JSON.parse(
+  fs.readFileSync(path.join(ROOT, 'data', 'blind-schools.json'), 'utf8')
+);
+
+function enrichPlace(raw, originLat, originLng) {
+  const place = { ...raw, source: raw.source || 'directory' };
+  if (Number.isFinite(originLat) && Number.isFinite(originLng)) {
+    place.distanceKm = haversineKm(originLat, originLng, place.lat, place.lng);
+  }
+  return place;
+}
+
+function filterPlaces(data, lat, lng, radius) {
+  const r = Math.min(Math.max(radius, 1000), 500000);
+  return data
+    .map((p) => enrichPlace(p, lat, lng))
+    .filter((p) => p.distanceKm * 1000 <= r)
+    .sort((a, b) => a.distanceKm - b.distanceKm);
+}
+
+function normalizeOsmShelter(el, originLat, originLng) {
+  const tags = el.tags || {};
+  const name = (tags.name || tags.operator || '').trim();
+  if (!name) return null;
+
+  const lat = el.lat ?? el.center?.lat;
+  const lng = el.lon ?? el.center?.lon;
+  if (lat == null || lng == null) return null;
+
+  const address = [tags['addr:housenumber'], tags['addr:street'], tags['addr:city']]
+    .filter(Boolean)
+    .join(' ');
+
+  return enrichPlace(
+    {
+      id: `osm/${el.id}`,
+      name,
+      org: tags.operator || 'Animal shelter',
+      region: (tags['addr:city'] || 'nz').toLowerCase().replace(/\s/g, '_'),
+      suburb: tags['addr:suburb'] || tags['addr:city'] || '',
+      address: address || '',
+      phone: tags.phone || tags['contact:phone'] || null,
+      website: tags.website || null,
+      hours: tags.opening_hours || null,
+      services: ['Dogs', 'Shelter'],
+      lat,
+      lng,
+      note: 'Listed on OpenStreetMap',
+      source: 'osm',
+    },
+    originLat,
+    originLng
+  );
+}
+
+async function tryOsmShelters(lat, lng, radius) {
+  const query = `[out:json][timeout:12];
+node["amenity"="animal_shelter"](around:${Math.min(radius, 50000)},${lat},${lng});
+out tags;`;
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    const res = await fetch(OVERPASS_URL, {
+      method: 'POST',
+      headers: { 'User-Agent': OVERPASS_UA },
+      body: `data=${encodeURIComponent(query)}`,
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+
+    const data = await res.json();
+    const stores = (data.elements || [])
+      .map((el) => normalizeOsmShelter(el, lat, lng))
+      .filter(Boolean);
+    return stores.length ? stores : null;
+  } catch {
+    return null;
+  }
+}
+
+function mergePlaces(directory, osmPlaces) {
+  if (!osmPlaces?.length) return directory;
+  const names = new Set(directory.map((p) => p.name.toLowerCase()));
+  const merged = [...directory];
+  for (const o of osmPlaces) {
+    if (!names.has(o.name.toLowerCase())) merged.push(o);
+  }
+  return merged.sort((a, b) => (a.distanceKm ?? 0) - (b.distanceKm ?? 0));
+}
+
+async function fetchDogShelters(lat, lng, radius) {
+  const directory = filterPlaces(SHELTER_DATA, lat, lng, radius);
+  const osm = await Promise.race([
+    tryOsmShelters(lat, lng, radius),
+    new Promise((resolve) => setTimeout(() => resolve(null), 6000)),
+  ]);
+  const places = mergePlaces(directory, osm);
+
+  return {
+    places,
+    count: places.length,
+    source: osm ? 'Directory + OpenStreetMap' : 'NZ dog shelter directory',
+    attribution: osm
+      ? 'SPCA & rescue listings; © OpenStreetMap contributors'
+      : 'SPCA centres and rescue organisations across NZ',
+  };
+}
+
+function fetchBlindSchools(lat, lng, radius) {
+  const places = filterPlaces(BLIND_SCHOOL_DATA, lat, lng, radius);
+  return {
+    places,
+    count: places.length,
+    source: 'NZ blind & low vision education directory',
+    attribution: 'BLENNZ, Guide Dogs NZ, Blind Low Vision NZ, Ko Taku Reo',
+  };
+}
+
+async function handlePlacesApi(url, res, fetcher) {
+  const lat = parseFloat(url.searchParams.get('lat'));
+  const lng = parseFloat(url.searchParams.get('lng'));
+  const radius = parseInt(url.searchParams.get('radius') || '100000', 10);
+
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    res.writeHead(400, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'lat and lng required' }));
+    return;
+  }
+
+  const key = cacheKey({ path: url.pathname, lat, lng, radius });
+  let payload = getCached(key);
+  if (!payload) {
+    payload = await fetcher(lat, lng, radius);
+    setCache(key, payload);
+  }
+
+  res.writeHead(200, {
+    'Content-Type': 'application/json',
+    'Access-Control-Allow-Origin': '*',
+    'Cache-Control': 'public, max-age=1800',
+  });
+  res.end(JSON.stringify(payload));
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
 
@@ -389,6 +538,28 @@ const server = http.createServer(async (req, res) => {
       console.error('Pet stores API error:', err.message);
       res.writeHead(500, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: err.message || 'Failed to load pet stores' }));
+    }
+    return;
+  }
+
+  if (url.pathname === '/api/dog-shelters' && req.method === 'GET') {
+    try {
+      await handlePlacesApi(url, res, fetchDogShelters);
+    } catch (err) {
+      console.error('Dog shelters API error:', err.message);
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: err.message || 'Failed to load shelters' }));
+    }
+    return;
+  }
+
+  if (url.pathname === '/api/blind-schools' && req.method === 'GET') {
+    try {
+      await handlePlacesApi(url, res, fetchBlindSchools);
+    } catch (err) {
+      console.error('Blind schools API error:', err.message);
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: err.message || 'Failed to load blind schools' }));
     }
     return;
   }
@@ -417,4 +588,6 @@ server.listen(PORT, () => {
   console.log(`SPCA Pet Search running at http://localhost:${PORT}`);
   console.log('Dog parks API: /api/dog-parks (Auckland Council open GIS)');
   console.log('Pet stores API: /api/pet-stores (OpenStreetMap)');
+  console.log('Dog shelters API: /api/dog-shelters');
+  console.log('Blind schools API: /api/blind-schools');
 });

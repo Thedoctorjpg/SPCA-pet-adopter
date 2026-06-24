@@ -737,7 +737,7 @@ function requestLocation() {
 }
 
 function switchView(view) {
-  const views = ['pets', 'opshops', 'parks', 'stores'];
+  const views = ['pets', 'opshops', 'parks', 'stores', 'shelters', 'blind'];
   views.forEach((v) => {
     const active = view === v;
     const el = $(`#view-${v}`);
@@ -752,6 +752,8 @@ function switchView(view) {
 
   if (view === 'parks') onDogParksViewShown();
   if (view === 'stores') onPetStoresViewShown();
+  if (view === 'shelters') onSheltersViewShown();
+  if (view === 'blind') onBlindSchoolsViewShown();
 }
 
 function bindOpEvents() {
@@ -793,6 +795,8 @@ function bindOpEvents() {
   $('#tab-opshops').addEventListener('click', () => switchView('opshops'));
   $('#tab-parks').addEventListener('click', () => switchView('parks'));
   $('#tab-stores').addEventListener('click', () => switchView('stores'));
+  $('#tab-shelters').addEventListener('click', () => switchView('shelters'));
+  $('#tab-blind').addEventListener('click', () => switchView('blind'));
 
   $('#op-modal-close').addEventListener('click', closeOpModal);
   $('#opshop-modal').addEventListener('click', (e) => {
@@ -812,6 +816,8 @@ function init() {
   bindOpEvents();
   initDogParks();
   initPetStores();
+  initShelters();
+  initBlindSchools();
   renderStats();
   renderGrid();
   renderOpStats();

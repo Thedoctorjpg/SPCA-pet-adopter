@@ -28,6 +28,8 @@
           <button class="view-tab" role="tab" id="tab-opshops" aria-selected="false" aria-controls="view-opshops">Op Shops</button>
           <button class="view-tab" role="tab" id="tab-parks" aria-selected="false" aria-controls="view-parks">Parks</button>
           <button class="view-tab" role="tab" id="tab-stores" aria-selected="false" aria-controls="view-stores">Stores</button>
+          <button class="view-tab" role="tab" id="tab-shelters" aria-selected="false" aria-controls="view-shelters">Shelters</button>
+          <button class="view-tab" role="tab" id="tab-blind" aria-selected="false" aria-controls="view-blind">Blind Ed</button>
         </div>
         <button class="nav-btn" id="btn-favorites" aria-label="View saved pets">
           <span class="nav-icon">♥</span>
@@ -362,6 +364,113 @@
         <p>Try increasing the radius or moving to a different area.</p>
       </div>
     </div>
+
+    <!-- Dog shelters view -->
+    <div id="view-shelters" class="view" role="tabpanel" aria-labelledby="tab-shelters" hidden>
+      <section class="hero hero-shelters">
+        <div class="hero-content">
+          <p class="hero-eyebrow">Adopt &amp; rescue</p>
+          <h1>Dog shelters &amp; rescues</h1>
+          <p class="hero-sub">SPCA centres and independent dog shelters across New Zealand. Find where to adopt, foster, or get help.</p>
+          <div class="hero-stats">
+            <div class="hero-stat"><span id="shelter-stat-count">—</span> shelters</div>
+            <div class="hero-stat">🏠 SPCA + rescue</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="search-panel">
+        <div class="search-bar-wrap">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input type="search" id="shelter-search-input" class="search-input" placeholder="Search shelter, region, or service..." autocomplete="off" aria-label="Search shelters">
+          <button class="search-clear" id="shelter-search-clear" hidden aria-label="Clear search">×</button>
+        </div>
+        <div class="filter-row">
+          <div class="filter-group">
+            <label for="shelter-filter-region">Region</label>
+            <select id="shelter-filter-region"><option value="">All regions</option></select>
+          </div>
+          <div class="filter-group">
+            <label for="shelter-filter-org">Organisation</label>
+            <select id="shelter-filter-org"><option value="">All organisations</option></select>
+          </div>
+          <div class="filter-group">
+            <label for="shelter-filter-radius">Radius</label>
+            <select id="shelter-filter-radius">
+              <option value="25000">25 km</option>
+              <option value="50000">50 km</option>
+              <option value="100000" selected>100 km</option>
+              <option value="250000">250 km</option>
+            </select>
+          </div>
+          <div class="filter-group filter-group-btn">
+            <label>&nbsp;</label>
+            <button class="btn btn-location" id="btn-shelter-location"><span>📍</span><span id="shelter-location-label">Use my location</span></button>
+          </div>
+        </div>
+        <div class="results-meta">
+          <p id="shelter-results-count">Loading shelters...</p>
+          <p class="data-attribution" id="shelter-data-source"></p>
+        </div>
+      </section>
+      <div class="park-map-wrap"><div id="shelter-map" class="park-map" role="img" aria-label="Map of dog shelters"></div></div>
+      <div class="park-loading" id="shelter-loading"><div class="loading-dots"><span></span><span></span><span></span></div><p>Loading shelter directory...</p></div>
+      <div class="place-list" id="shelter-list" aria-live="polite"></div>
+      <div class="empty-state" id="shelter-empty" hidden>
+        <div class="empty-icon" aria-hidden="true">🏠</div>
+        <h2>No shelters found nearby</h2>
+        <p>Try increasing the search radius or clearing filters.</p>
+      </div>
+    </div>
+
+    <!-- Blind schools view -->
+    <div id="view-blind" class="view" role="tabpanel" aria-labelledby="tab-blind" hidden>
+      <section class="hero hero-blind">
+        <div class="hero-content">
+          <p class="hero-eyebrow">Guide dogs &amp; blind education</p>
+          <h1>Schools for the blind &amp; low vision</h1>
+          <p class="hero-sub">BLENNZ resource centres, Guide Dogs NZ, Blind Low Vision NZ, and Ko Taku Reo services across New Zealand.</p>
+          <div class="hero-stats">
+            <div class="hero-stat"><span id="blind-stat-count">—</span> services</div>
+            <div class="hero-stat">🦮 Guide &amp; education</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="search-panel">
+        <div class="search-bar-wrap">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input type="search" id="blind-search-input" class="search-input" placeholder="Search school, service, or region..." autocomplete="off" aria-label="Search blind schools">
+          <button class="search-clear" id="blind-search-clear" hidden aria-label="Clear search">×</button>
+        </div>
+        <div class="filter-row">
+          <div class="filter-group">
+            <label for="blind-filter-region">Region</label>
+            <select id="blind-filter-region"><option value="">All regions</option></select>
+          </div>
+          <div class="filter-group">
+            <label for="blind-filter-org">Organisation</label>
+            <select id="blind-filter-org"><option value="">All organisations</option></select>
+          </div>
+          <div class="filter-group filter-group-btn">
+            <label>&nbsp;</label>
+            <button class="btn btn-location" id="btn-blind-location"><span>📍</span><span id="blind-location-label">Use my location</span></button>
+          </div>
+        </div>
+        <div class="results-meta">
+          <p id="blind-results-count">Loading services...</p>
+          <p class="data-attribution" id="blind-data-source"></p>
+        </div>
+      </section>
+      <div class="park-map-wrap"><div id="blind-map" class="park-map" role="img" aria-label="Map of blind education services"></div></div>
+      <div class="park-loading" id="blind-loading"><div class="loading-dots"><span></span><span></span><span></span></div><p>Loading blind &amp; low vision services...</p></div>
+      <div class="place-list" id="blind-list" aria-live="polite"></div>
+      <div class="empty-state" id="blind-empty" hidden>
+        <div class="empty-icon" aria-hidden="true">🦮</div>
+        <h2>No services found nearby</h2>
+        <p>Try clearing filters or widening your search.</p>
+      </div>
+    </div>
   </main>
 
   <footer class="footer">
@@ -533,6 +642,54 @@
     </div>
   </dialog>
 
+  <!-- Shelter detail modal -->
+  <dialog class="modal" id="shelter-modal" aria-labelledby="shelter-modal-name">
+    <div class="modal-inner modal-inner-opshop">
+      <button class="modal-close" id="shelter-modal-close" aria-label="Close">×</button>
+      <div class="modal-body">
+        <span class="place-org-badge shelter-badge" id="shelter-modal-org"></span>
+        <h2 id="shelter-modal-name"></h2>
+        <p class="opshop-modal-suburb" id="shelter-modal-suburb"></p>
+        <div class="opshop-modal-details">
+          <div class="opshop-detail"><span class="opshop-detail-icon">📍</span><div><strong>Address</strong><p id="shelter-modal-address"></p></div></div>
+          <div class="opshop-detail"><span class="opshop-detail-icon">📏</span><div><strong>Distance</strong><p id="shelter-modal-distance"></p></div></div>
+          <div class="opshop-detail"><span class="opshop-detail-icon">🕐</span><div><strong>Hours</strong><p id="shelter-modal-hours"></p></div></div>
+          <div class="opshop-detail" id="shelter-phone-wrap"><span class="opshop-detail-icon">📞</span><div><strong>Phone</strong><p><a id="shelter-modal-phone" href=""></a></p></div></div>
+        </div>
+        <div class="modal-tags" id="shelter-modal-services"></div>
+        <p class="modal-bio" id="shelter-modal-note"></p>
+        <div class="modal-actions">
+          <a class="btn btn-primary" id="shelter-btn-directions" href="" target="_blank" rel="noopener">Get directions</a>
+          <a class="btn btn-secondary" id="shelter-modal-website" href="" target="_blank" rel="noopener">Visit website</a>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Blind school detail modal -->
+  <dialog class="modal" id="blind-modal" aria-labelledby="blind-modal-name">
+    <div class="modal-inner modal-inner-opshop">
+      <button class="modal-close" id="blind-modal-close" aria-label="Close">×</button>
+      <div class="modal-body">
+        <span class="place-org-badge blind-badge" id="blind-modal-org"></span>
+        <h2 id="blind-modal-name"></h2>
+        <p class="opshop-modal-suburb" id="blind-modal-suburb"></p>
+        <div class="opshop-modal-details">
+          <div class="opshop-detail"><span class="opshop-detail-icon">📍</span><div><strong>Address</strong><p id="blind-modal-address"></p></div></div>
+          <div class="opshop-detail"><span class="opshop-detail-icon">📏</span><div><strong>Distance</strong><p id="blind-modal-distance"></p></div></div>
+          <div class="opshop-detail"><span class="opshop-detail-icon">🕐</span><div><strong>Hours</strong><p id="blind-modal-hours"></p></div></div>
+          <div class="opshop-detail" id="blind-phone-wrap"><span class="opshop-detail-icon">📞</span><div><strong>Phone</strong><p><a id="blind-modal-phone" href=""></a></p></div></div>
+        </div>
+        <div class="modal-tags" id="blind-modal-services"></div>
+        <p class="modal-bio" id="blind-modal-note"></p>
+        <div class="modal-actions">
+          <a class="btn btn-primary" id="blind-btn-directions" href="" target="_blank" rel="noopener">Get directions</a>
+          <a class="btn btn-secondary" id="blind-modal-website" href="" target="_blank" rel="noopener">Visit website</a>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Enquiry toast -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
@@ -541,6 +698,9 @@
   <script src="js/opshops.js"></script>
   <script src="js/dogparks.js"></script>
   <script src="js/petstores.js"></script>
+  <script src="js/placefinder.js"></script>
+  <script src="js/shelters.js"></script>
+  <script src="js/blindschools.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
