@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SPCA Pet Search — Adopt, Shops, Parks & Stores</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="bg-pattern" aria-hidden="true"></div>
+
+  <header class="header">
+    <div class="header-inner">
+      <a href="/" class="logo">
+        <span class="logo-icon" aria-hidden="true">🐾</span>
+        <span class="logo-text">
+          <strong>SPCA</strong>
+          <span>Pet Search</span>
+        </span>
+      </a>
+      <nav class="header-nav">
+        <div class="view-tabs" role="tablist" aria-label="Main views">
+          <button class="view-tab active" role="tab" id="tab-pets" aria-selected="true" aria-controls="view-pets">Adopt</button>
+          <button class="view-tab" role="tab" id="tab-opshops" aria-selected="false" aria-controls="view-opshops">Op Shops</button>
+          <button class="view-tab" role="tab" id="tab-parks" aria-selected="false" aria-controls="view-parks">Parks</button>
+          <button class="view-tab" role="tab" id="tab-stores" aria-selected="false" aria-controls="view-stores">Stores</button>
+        </div>
+        <button class="nav-btn" id="btn-favorites" aria-label="View saved pets">
+          <span class="nav-icon">♥</span>
+          <span class="nav-label">Saved</span>
+          <span class="nav-badge" id="fav-count" hidden>0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- Pets view -->
+    <div id="view-pets" class="view active" role="tabpanel" aria-labelledby="tab-pets">
+    <section class="hero">
+      <div class="hero-content">
+        <p class="hero-eyebrow">Adopt, don't shop</p>
+        <h1>Find a friend who's waiting for you</h1>
+        <p class="hero-sub">Search adoptable animals across SPCA centres in New Zealand. Every adoption saves a life.</p>
+        <div class="hero-stats" id="hero-stats">
+          <div class="hero-stat"><span id="stat-total">0</span> available</div>
+          <div class="hero-stat"><span id="stat-dogs">0</span> dogs</div>
+          <div class="hero-stat"><span id="stat-cats">0</span> cats</div>
+          <div class="hero-stat"><span id="stat-other">0</span> other</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="search-panel">
+      <div class="search-bar-wrap">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input
+          type="search"
+          id="search-input"
+          class="search-input"
+          placeholder="Search by name, breed, or trait..."
+          autocomplete="off"
+          aria-label="Search pets"
+        >
+        <button class="search-clear" id="search-clear" hidden aria-label="Clear search">×</button>
+      </div>
+
+      <div class="filter-row">
+        <div class="filter-group">
+          <label for="filter-species">Species</label>
+          <select id="filter-species">
+            <option value="">All animals</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="filter-centre">Centre</label>
+          <select id="filter-centre">
+            <option value="">All centres</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="filter-size">Size</label>
+          <select id="filter-size">
+            <option value="">Any size</option>
+            <option value="small">Small</option>
+            <option value="medium">Medium</option>
+            <option value="large">Large</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="filter-gender">Gender</label>
+          <select id="filter-gender">
+            <option value="">Any</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="filter-sort">Sort</label>
+          <select id="filter-sort">
+            <option value="newest">Newest first</option>
+            <option value="name">Name A–Z</option>
+            <option value="fee-low">Fee: low to high</option>
+            <option value="fee-high">Fee: high to low</option>
+            <option value="age-young">Youngest first</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="chip-filters" role="group" aria-label="Compatibility filters">
+        <button class="chip" data-filter="goodWithKids" aria-pressed="false">Good with kids</button>
+        <button class="chip" data-filter="goodWithDogs" aria-pressed="false">Good with dogs</button>
+        <button class="chip" data-filter="goodWithCats" aria-pressed="false">Good with cats</button>
+        <button class="chip" data-filter="indoorOnly" aria-pressed="false">Indoor only</button>
+      </div>
+
+      <div class="results-meta">
+        <p id="results-count">Showing 0 pets</p>
+        <button class="btn-text" id="btn-reset" hidden>Clear all filters</button>
+      </div>
+    </section>
+
+    <section class="pet-grid" id="pet-grid" aria-live="polite"></section>
+
+    <div class="empty-state" id="empty-state" hidden>
+      <div class="empty-icon" aria-hidden="true">🐾</div>
+      <h2>No pets match your search</h2>
+      <p>Try broadening your filters or searching for a different breed or trait.</p>
+      <button class="btn btn-primary" id="btn-empty-reset">Reset filters</button>
+    </div>
+    </div>
+
+    <!-- Op shops view -->
+    <div id="view-opshops" class="view" role="tabpanel" aria-labelledby="tab-opshops" hidden>
+      <section class="hero hero-opshops">
+        <div class="hero-content">
+          <p class="hero-eyebrow">Shop second-hand, support charity</p>
+          <h1>Local op shops near you</h1>
+          <p class="hero-sub">Find SPCA op shops and other charity stores across New Zealand. Grab a bargain and fund a good cause.</p>
+          <div class="hero-stats" id="opshop-stats">
+            <div class="hero-stat"><span id="op-stat-total">0</span> shops</div>
+            <div class="hero-stat"><span id="op-stat-spca">0</span> SPCA</div>
+            <div class="hero-stat"><span id="op-stat-regions">0</span> regions</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="search-panel">
+        <div class="search-bar-wrap">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input
+            type="search"
+            id="op-search-input"
+            class="search-input"
+            placeholder="Search by name, suburb, or address..."
+            autocomplete="off"
+            aria-label="Search op shops"
+          >
+          <button class="search-clear" id="op-search-clear" hidden aria-label="Clear search">×</button>
+        </div>
+
+        <div class="filter-row">
+          <div class="filter-group">
+            <label for="op-filter-region">Region</label>
+            <select id="op-filter-region">
+              <option value="">All regions</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="op-filter-org">Organisation</label>
+            <select id="op-filter-org">
+              <option value="">All organisations</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="op-filter-sort">Sort</label>
+            <select id="op-filter-sort">
+              <option value="name">Name A–Z</option>
+              <option value="suburb">Suburb A–Z</option>
+              <option value="nearest">Nearest first</option>
+            </select>
+          </div>
+          <div class="filter-group filter-group-btn">
+            <label>&nbsp;</label>
+            <button class="btn btn-location" id="btn-location">
+              <span id="location-icon">📍</span>
+              <span id="location-label">Use my location</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="chip-filters" id="op-category-chips" role="group" aria-label="Category filters"></div>
+
+        <div class="results-meta">
+          <p id="op-results-count">Showing 0 op shops</p>
+          <button class="btn-text" id="op-btn-reset" hidden>Clear all filters</button>
+        </div>
+      </section>
+
+      <section class="opshop-grid" id="opshop-grid" aria-live="polite"></section>
+
+      <div class="empty-state" id="op-empty-state" hidden>
+        <div class="empty-icon" aria-hidden="true">🛍️</div>
+        <h2>No op shops match your search</h2>
+        <p>Try a different region or category, or clear your filters.</p>
+        <button class="btn btn-primary" id="op-btn-empty-reset">Reset filters</button>
+      </div>
+    </div>
+
+    <!-- Dog parks view -->
+    <div id="view-parks" class="view" role="tabpanel" aria-labelledby="tab-parks" hidden>
+      <section class="hero hero-parks">
+        <div class="hero-content">
+          <p class="hero-eyebrow">Open GIS data · Auckland</p>
+          <h1>Off-leash parks nearby</h1>
+          <p class="hero-sub">Live data from Auckland Council open GIS — park extents cross-referenced with the Policy on Dogs. Find where your dog can run free.</p>
+          <div class="hero-stats">
+            <div class="hero-stat"><span id="park-stat-count">—</span> areas found</div>
+            <div class="hero-stat">🗺️ OpenStreetMap</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="search-panel">
+        <div class="search-bar-wrap">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input
+            type="search"
+            id="park-search-input"
+            class="search-input"
+            placeholder="Search park name or suburb..."
+            autocomplete="off"
+            aria-label="Search dog parks"
+          >
+          <button class="search-clear" id="park-search-clear" hidden aria-label="Clear search">×</button>
+        </div>
+
+        <div class="filter-row">
+          <div class="filter-group">
+            <label for="park-filter-radius">Radius</label>
+            <select id="park-filter-radius">
+              <option value="2000">2 km</option>
+              <option value="5000" selected>5 km</option>
+              <option value="10000">10 km</option>
+              <option value="15000">15 km</option>
+            </select>
+          </div>
+          <div class="filter-group filter-group-btn">
+            <label>&nbsp;</label>
+            <button class="btn btn-location" id="btn-park-location">
+              <span>📍</span>
+              <span id="park-location-label">Use my location</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="results-meta">
+          <p id="park-results-count">Loading parks...</p>
+          <p class="data-attribution" id="park-data-source"></p>
+        </div>
+      </section>
+
+      <div class="park-map-wrap">
+        <div id="park-map" class="park-map" role="img" aria-label="Map of off-leash dog parks"></div>
+      </div>
+
+      <div class="park-loading" id="park-loading">
+        <div class="loading-dots"><span></span><span></span><span></span></div>
+        <p>Loading open GIS data from Auckland Council...</p>
+      </div>
+
+      <div class="park-list" id="park-list" aria-live="polite"></div>
+
+      <div class="empty-state" id="park-empty" hidden>
+        <div class="empty-icon" aria-hidden="true">🐕</div>
+        <h2>No off-leash parks found</h2>
+        <p>Try increasing the search radius or use a different suburb name.</p>
+      </div>
+    </div>
+
+    <!-- Pet stores view -->
+    <div id="view-stores" class="view" role="tabpanel" aria-labelledby="tab-stores" hidden>
+      <section class="hero hero-stores">
+        <div class="hero-content">
+          <p class="hero-eyebrow">OpenStreetMap data</p>
+          <h1>Pet food &amp; pet stores nearby</h1>
+          <p class="hero-sub">Find pet retailers and pet food shops near you — Animates, Petstock, independents, and more from open map data.</p>
+          <div class="hero-stats">
+            <div class="hero-stat"><span id="store-stat-count">—</span> stores found</div>
+            <div class="hero-stat">🛒 Live OSM</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="search-panel">
+        <div class="search-bar-wrap">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input
+            type="search"
+            id="store-search-input"
+            class="search-input"
+            placeholder="Search store name, brand, or address..."
+            autocomplete="off"
+            aria-label="Search pet stores"
+          >
+          <button class="search-clear" id="store-search-clear" hidden aria-label="Clear search">×</button>
+        </div>
+
+        <div class="filter-row">
+          <div class="filter-group">
+            <label for="store-filter-radius">Radius</label>
+            <select id="store-filter-radius">
+              <option value="3000">3 km</option>
+              <option value="5000" selected>5 km</option>
+              <option value="10000">10 km</option>
+              <option value="20000">20 km</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="store-filter-type">Type</label>
+            <select id="store-filter-type">
+              <option value="">All types</option>
+              <option value="pet">Pet store</option>
+              <option value="pet_food">Pet food</option>
+            </select>
+          </div>
+          <div class="filter-group filter-group-btn">
+            <label>&nbsp;</label>
+            <button class="btn btn-location" id="btn-store-location">
+              <span>📍</span>
+              <span id="store-location-label">Use my location</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="chip-filters" id="store-chain-chips" role="group" aria-label="Chain filters"></div>
+
+        <div class="results-meta">
+          <p id="store-results-count">Loading stores...</p>
+          <p class="data-attribution" id="store-data-source"></p>
+        </div>
+      </section>
+
+      <div class="park-map-wrap">
+        <div id="store-map" class="park-map" role="img" aria-label="Map of pet stores"></div>
+      </div>
+
+      <div class="park-loading" id="store-loading">
+        <div class="loading-dots"><span></span><span></span><span></span></div>
+        <p>Querying OpenStreetMap for pet retailers...</p>
+      </div>
+
+      <div class="store-list" id="store-list" aria-live="polite"></div>
+
+      <div class="empty-state" id="store-empty" hidden>
+        <div class="empty-icon" aria-hidden="true">🛒</div>
+        <h2>No pet stores found</h2>
+        <p>Try increasing the radius or moving to a different area.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>Demo app with sample data. Visit <a href="https://www.spca.nz" target="_blank" rel="noopener">spca.nz</a> to adopt for real.</p>
+    <p class="footer-note">Adoption fees and op shop purchases help fund animal welfare and community charities.</p>
+  </footer>
+
+  <!-- Pet detail modal -->
+  <dialog class="modal" id="pet-modal" aria-labelledby="modal-name">
+    <div class="modal-inner">
+      <button class="modal-close" id="modal-close" aria-label="Close">×</button>
+      <div class="modal-hero">
+        <img id="modal-image" src="" alt="">
+        <button class="modal-fav" id="modal-fav" aria-label="Save pet">
+          <span class="fav-icon">♡</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-header">
+          <div>
+            <span class="modal-species" id="modal-species"></span>
+            <h2 id="modal-name"></h2>
+            <p class="modal-breed" id="modal-breed"></p>
+          </div>
+          <div class="modal-fee" id="modal-fee"></div>
+        </div>
+
+        <div class="modal-tags" id="modal-traits"></div>
+
+        <div class="modal-facts">
+          <div class="fact"><span>Age</span><strong id="modal-age"></strong></div>
+          <div class="fact"><span>Size</span><strong id="modal-size"></strong></div>
+          <div class="fact"><span>Gender</span><strong id="modal-gender"></strong></div>
+          <div class="fact"><span>Centre</span><strong id="modal-centre"></strong></div>
+          <div class="fact"><span>Colour</span><strong id="modal-colour"></strong></div>
+          <div class="fact"><span>Listed</span><strong id="modal-listed"></strong></div>
+        </div>
+
+        <div class="modal-compat" id="modal-compat"></div>
+
+        <div class="modal-health" id="modal-health"></div>
+
+        <p class="modal-bio" id="modal-bio"></p>
+
+        <div class="modal-actions">
+          <button class="btn btn-primary" id="btn-enquire">Enquire to adopt</button>
+          <button class="btn btn-secondary" id="btn-share">Share listing</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Favorites drawer -->
+  <dialog class="drawer" id="fav-drawer" aria-labelledby="fav-drawer-title">
+    <div class="drawer-header">
+      <h2 id="fav-drawer-title">Saved pets</h2>
+      <button class="drawer-close" id="fav-close" aria-label="Close">×</button>
+    </div>
+    <div class="drawer-body" id="fav-list"></div>
+    <p class="drawer-empty" id="fav-empty">No saved pets yet. Tap ♡ on any listing to save it here.</p>
+  </dialog>
+
+  <!-- Op shop detail modal -->
+  <dialog class="modal" id="opshop-modal" aria-labelledby="op-modal-name">
+    <div class="modal-inner modal-inner-opshop">
+      <button class="modal-close" id="op-modal-close" aria-label="Close">×</button>
+      <div class="opshop-modal-header" id="op-modal-org-badge"></div>
+      <div class="modal-body">
+        <h2 id="op-modal-name"></h2>
+        <p class="opshop-modal-suburb" id="op-modal-suburb"></p>
+        <p class="opshop-modal-distance" id="op-modal-distance" hidden></p>
+
+        <div class="opshop-modal-details">
+          <div class="opshop-detail">
+            <span class="opshop-detail-icon">📍</span>
+            <div>
+              <strong>Address</strong>
+              <p id="op-modal-address"></p>
+            </div>
+          </div>
+          <div class="opshop-detail">
+            <span class="opshop-detail-icon">🕐</span>
+            <div>
+              <strong>Hours</strong>
+              <p id="op-modal-hours"></p>
+            </div>
+          </div>
+          <div class="opshop-detail">
+            <span class="opshop-detail-icon">📞</span>
+            <div>
+              <strong>Phone</strong>
+              <p><a id="op-modal-phone" href=""></a></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-tags" id="op-modal-categories"></div>
+        <p class="modal-bio" id="op-modal-note"></p>
+
+        <div class="modal-actions">
+          <a class="btn btn-primary" id="op-btn-directions" href="" target="_blank" rel="noopener">Get directions</a>
+          <button class="btn btn-secondary" id="op-btn-call">Call shop</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Pet store detail modal -->
+  <dialog class="modal" id="store-modal" aria-labelledby="store-modal-name">
+    <div class="modal-inner modal-inner-opshop">
+      <button class="modal-close" id="store-modal-close" aria-label="Close">×</button>
+      <div class="modal-body">
+        <span class="store-type-badge" id="store-modal-type"></span>
+        <h2 id="store-modal-name"></h2>
+        <div class="opshop-modal-details">
+          <div class="opshop-detail">
+            <span class="opshop-detail-icon">📍</span>
+            <div>
+              <strong>Address</strong>
+              <p id="store-modal-address"></p>
+            </div>
+          </div>
+          <div class="opshop-detail">
+            <span class="opshop-detail-icon">📏</span>
+            <div>
+              <strong>Distance</strong>
+              <p id="store-modal-distance"></p>
+            </div>
+          </div>
+          <div class="opshop-detail">
+            <span class="opshop-detail-icon">🕐</span>
+            <div>
+              <strong>Hours</strong>
+              <p id="store-modal-hours"></p>
+            </div>
+          </div>
+          <div class="opshop-detail">
+            <span class="opshop-detail-icon">📞</span>
+            <div>
+              <strong>Phone</strong>
+              <p><a id="store-modal-phone" href=""></a></p>
+            </div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <a class="btn btn-primary" id="store-btn-directions" href="" target="_blank" rel="noopener">Get directions</a>
+          <a class="btn btn-secondary" id="store-modal-website" href="" target="_blank" rel="noopener">Visit website</a>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Park detail modal -->
+  <dialog class="modal" id="park-modal" aria-labelledby="park-modal-name">
+    <div class="modal-inner modal-inner-opshop">
+      <button class="modal-close" id="park-modal-close" aria-label="Close">×</button>
+      <div class="modal-body">
+        <span class="park-type-badge">Off-leash area</span>
+        <h2 id="park-modal-name"></h2>
+        <p class="opshop-modal-suburb" id="park-modal-suburb"></p>
+        <div class="modal-facts park-modal-facts">
+          <div class="fact"><span>Area</span><strong id="park-modal-area"></strong></div>
+          <div class="fact"><span>Distance</span><strong id="park-modal-distance"></strong></div>
+        </div>
+        <div class="modal-actions">
+          <a class="btn btn-primary" id="park-btn-directions" href="" target="_blank" rel="noopener">Get directions</a>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Enquiry toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="js/pets.js"></script>
+  <script src="js/opshops.js"></script>
+  <script src="js/dogparks.js"></script>
+  <script src="js/petstores.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
